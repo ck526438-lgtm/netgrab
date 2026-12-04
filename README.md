@@ -1,6 +1,7 @@
 # NetGrab
 
 **Site : https://ck526438-lgtm.github.io/netgrab/**
+**Version web : https://netgrab-web.onrender.com**
 
 Application Android pour télécharger des vidéos en haute qualité à partir d'un lien
 (YouTube, TikTok, Instagram, Facebook, X, Snapchat, Pinterest, Vimeo et 1000+ sites).
@@ -39,3 +40,9 @@ Le dossier [`web/`](web/) contient NetGrab Web : la même chose dans le navigate
 avec son serveur à lancer en local ou à héberger. La vidéo se prévisualise dans la page puis se
 télécharge directement dans le navigateur (barre de progression, repli sur le téléchargement classique
 sur mobile). Voir [`web/README.md`](web/README.md).
+
+## Extension navigateur
+
+Le dossier [`extension/`](extension/) contient une extension Chrome / Edge (Manifest V3) : depuis la
+barre d'outils, elle envoie la vidéo de l'onglet courant (ou un lien collé) au serveur NetGrab puis
+le navigateur enregistre le fichier. Installation et réglages : [`extension/README.md`](extension/README.md).

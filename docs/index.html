@@ -32,6 +32,7 @@
   a.btn:not(.primary):hover { background: rgba(0,230,57,.08); }
   a:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
   .note { font-size: 13px; color: var(--dim); margin-top: 10px; }
+  .note a { color: var(--green); }
   h2 { font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: var(--green); margin: 0 0 16px; }
   section { margin-bottom: 40px; }
   .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
@@ -66,7 +67,7 @@
       <p class="tag">Colle un lien. Récupère la vidéo en haute qualité ou le son en MP3.</p>
       <div class="cta">
         <a class="btn primary" href="https://github.com/ck526438-lgtm/netgrab/releases/latest/download/NetGrab.apk">Télécharger l'APK Android</a>
-        <a class="btn" href="#web">Utiliser dans le navigateur</a>
+        <a class="btn" href="https://netgrab-web.onrender.com" target="_blank" rel="noopener">Utiliser dans le navigateur</a>
         <a class="btn" href="https://github.com/ck526438-lgtm/netgrab">Code source</a>
       </div>
       <p class="note">Gratuit · Android 7 ou plus récent · environ 66 Mo · version web sans installation</p>
@@ -98,12 +99,18 @@
     <div class="grid">
       <div class="card"><b>Rien à installer</b><span>Depuis PC, iPhone ou Android : colle un lien, choisis la qualité, et le fichier s'enregistre directement dans ton navigateur.</span></div>
       <div class="card"><b>Lecture intégrée</b><span>La vidéo ou le MP3 se prévisualise dans la page avant l'enregistrement.</span></div>
+      <div class="card"><b>Extension navigateur</b><span>Sur Chrome et Edge : un clic sur l'icône envoie la vidéo de l'onglet courant au serveur, le fichier arrive dans tes téléchargements.</span></div>
     </div>
     <div class="cta" style="margin-top:16px">
-      <a class="btn primary" href="https://render.com/deploy?repo=https://github.com/ck526438-lgtm/netgrab">Créer la version web en ligne</a>
-      <a class="btn" href="https://github.com/ck526438-lgtm/netgrab/tree/main/web">Voir le dossier web/</a>
+      <a class="btn primary" href="https://netgrab-web.onrender.com" target="_blank" rel="noopener">Ouvrir NetGrab Web</a>
+      <a class="btn" href="https://github.com/ck526438-lgtm/netgrab/tree/main/extension">Installer l'extension</a>
+      <a class="btn" href="https://render.com/deploy?repo=https://github.com/ck526438-lgtm/netgrab">Déployer ta propre version</a>
     </div>
-    <p class="note">La version web s'appuie sur un petit serveur (fourni dans <code>web/</code>) qui prépare la vidéo ; c'est le navigateur qui enregistre ensuite le fichier. Bouton « Créer la version web en ligne » : Render construit le serveur depuis ce dépôt (compte gratuit, pense à définir <code>NETGRAB_PASSWORD</code>). Sinon, elle tourne aussi sur ton PC : voir <code>web/README.md</code>.</p>
+    <p class="note">En ligne : <a href="https://netgrab-web.onrender.com" target="_blank" rel="noopener">netgrab-web.onrender.com</a>
+      (hébergement gratuit : le premier chargement peut prendre quelques dizaines de secondes).
+      L'instance s'appuie sur le petit serveur du dossier <code>web/</code> ; c'est le navigateur qui enregistre ensuite le fichier.
+      Pour héberger la tienne : bouton « Déployer ta propre version » (compte Render gratuit, pense à définir <code>NETGRAB_PASSWORD</code>),
+      ou en local — voir <code>web/README.md</code>.</p>
   </section>
 
   <section>
