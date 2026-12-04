@@ -36,4 +36,6 @@ Android Studio (JDK 17) : ouvrir le dossier puis *Run*, ou `gradle assembleDebug
 ## Version web
 
 Le dossier [`web/`](web/) contient NetGrab Web : la même chose dans le navigateur (PC, iPhone, Android),
-avec son serveur à lancer en local ou à héberger. Voir [`web/README.md`](web/README.md).
+avec son serveur à lancer en local ou à héberger. La vidéo se prévisualise dans la page puis se
+télécharge directement dans le navigateur (barre de progression, repli sur le téléchargement classique
+sur mobile). Voir [`web/README.md`](web/README.md).

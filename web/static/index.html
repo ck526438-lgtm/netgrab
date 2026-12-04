@@ -45,6 +45,11 @@
   .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--green-dim), var(--green)); transition: width .4s ease; }
   .bar.wait i { width: 35%; animation: slide 1.2s ease-in-out infinite alternate; }
   @keyframes slide { from { margin-left: 0; } to { margin-left: 65%; } }
+  .media { display: block; width: 100%; max-height: 60vh; border-radius: 12px; background: #000; border: 1px solid var(--line); }
+  audio.media { height: 54px; }
+  .dl { margin-top: 12px; }
+  .dl .bar { margin: 0 0 6px; }
+  .dl.done .bar i { background: var(--green); }
   #status { font-size: 14px; min-height: 21px; overflow-wrap: anywhere; }
   #status.err { color: var(--red); }
   .hidden { display: none !important; }
@@ -113,8 +118,19 @@
       <div class="bar" id="bar"><i id="fill"></i></div>
       <div id="status"></div>
       <div class="actions" style="margin-top:12px">
-        <a class="btn primary hidden" id="saveBtn" download>Enregistrer le fichier</a>
+        <a class="btn primary hidden" id="saveBtn" download>Télécharger dans le navigateur</a>
         <button type="button" class="danger hidden" id="cancelBtn">Annuler</button>
+      </div>
+
+      <div class="dl hidden" id="dlBox">
+        <div class="bar"><i id="dlFill"></i></div>
+        <div class="small" id="dlStatus"></div>
+      </div>
+
+      <div id="previewBox" class="hidden" style="margin-top:14px">
+        <label>Lire dans le navigateur</label>
+        <video id="player" class="media hidden" controls playsinline preload="metadata"></video>
+        <audio id="audioPlayer" class="media hidden" controls preload="metadata"></audio>
       </div>
     </section>
 
@@ -128,7 +144,7 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
-let quality = 'best', jobId = null, timer = null, busy = false;
+let quality = 'best', jobId = null, timer = null, busy = false, lastJob = null;
 
 async function api(path, opts = {}) {
   const res = await fetch(path, { credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...opts });
@@ -169,6 +185,7 @@ async function analyse() {
 
 async function start(q) {
   const url = cleanUrl();
+  resetResult();
   $('jobPanel').classList.remove('hidden'); $('saveBtn').classList.add('hidden');
   if (!url) { setStatus('Colle d\'abord un lien valide.', true); return; }
   setBusy(true); $('bar').classList.add('wait'); $('fill').style.width = '';
@@ -177,6 +194,104 @@ async function start(q) {
     const job = await api('/api/jobs', { method: 'POST', body: JSON.stringify({ url, quality: q }) });
     jobId = job.id; poll();
   } catch (e) { fail(e.message); }
+}
+
+function resetResult() {
+  lastJob = null;
+  $('saveBtn').classList.add('hidden');
+  $('previewBox').classList.add('hidden');
+  $('dlBox').classList.add('hidden');
+  for (const id of ['player', 'audioPlayer']) { const m = $(id); m.pause(); m.removeAttribute('src'); m.classList.add('hidden'); }
+}
+
+function anchorSave(job) {
+  const a = document.createElement('a');
+  a.href = '/api/jobs/' + job.id + '/file';
+  a.download = job.filename || '';
+  a.rel = 'noopener';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+function pickerTypes(job) {
+  const mime = job.mime || '';
+  const ext = (job.filename || '').split('.').pop().toLowerCase();
+  if (!/^[a-z]+\/[a-z0-9.+-]+$/.test(mime) || !/^[a-z0-9]{1,5}$/.test(ext)) return undefined;
+  try { return [{ description: 'Média', accept: { [mime]: ['.' + ext] } }]; } catch (e) { return undefined; }
+}
+
+function dlProgress(received, total, done) {
+  const box = $('dlBox'), note = $('dlStatus');
+  box.classList.remove('hidden');
+  box.classList.toggle('done', !!done);
+  $('dlFill').style.width = (done ? 100 : (total ? Math.min(100, received / total * 100) : 0)) + '%';
+  note.textContent = (done ? 'Terminé — ' : 'Enregistrement direct… ') + (fmtSize(received) || '0 Mo') +
+    (total ? ' / ' + fmtSize(total) + ' (' + Math.round(done ? 100 : received / total * 100) + ' %)' : '');
+}
+
+// Enregistrement direct : le navigateur écrit le fichier sur le disque au fil de l'eau.
+// Repli automatique sur le téléchargement classique (mobile, navigateur sans File System Access API).
+async function saveDirect() {
+  const job = lastJob;
+  if (!job) return;
+  if (!('showSaveFilePicker' in window) || !window.isSecureContext) { anchorSave(job); return; }
+
+  let handle;
+  try {
+    handle = await showSaveFilePicker({ suggestedName: job.filename || 'netgrab', types: pickerTypes(job) });
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;   // l'utilisateur a annulé la boîte de dialogue
+    anchorSave(job);
+    return;
+  }
+
+  $('dlBox').classList.remove('done', 'hidden');
+  $('dlFill').style.width = '0';
+  $('dlStatus').textContent = 'Connexion au serveur…';
+  try {
+    const res = await fetch('/api/jobs/' + job.id + '/file', { credentials: 'same-origin' });
+    if (!res.ok || !res.body) throw new Error('fichier indisponible');
+    const total = Number(res.headers.get('content-length')) || job.size || 0;
+    const reader = res.body.getReader();
+    const out = await handle.createWritable();
+    let received = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      await out.write(value);
+      received += value.length;
+      dlProgress(received, total);
+    }
+    await out.close();
+    dlProgress(received, total, true);
+    setStatus('Enregistré dans le navigateur : ' + (job.filename || 'fichier') + (total ? ' (' + fmtSize(total) + ')' : ''));
+  } catch (e) {
+    $('dlBox').classList.add('hidden');
+    setStatus('Enregistrement direct impossible (' + e.message + '). Téléchargement classique…', true);
+    anchorSave(job);
+  }
+}
+
+function showPreview(job) {
+  const box = $('previewBox'), video = $('player'), audio = $('audioPlayer');
+  const src = '/api/jobs/' + job.id + '/stream';
+  const mime = job.mime || '';
+  video.classList.add('hidden'); audio.classList.add('hidden');
+  if (mime.startsWith('audio/')) { audio.src = src; audio.classList.remove('hidden'); }
+  else if (mime.startsWith('video/')) { video.src = src; video.classList.remove('hidden'); }
+  else { box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+}
+
+function finish(job) {
+  lastJob = job;
+  setBusy(false); $('bar').classList.remove('wait'); $('fill').style.width = '100%';
+  setStatus('Terminé : ' + job.filename + (job.size ? ' (' + fmtSize(job.size) + ')' : '') + ' — ouverture du téléchargement dans le navigateur…');
+  const a = $('saveBtn');
+  a.href = '/api/jobs/' + job.id + '/file';
+  a.setAttribute('download', job.filename || '');
+  a.classList.remove('hidden');
+  showPreview(job);
+  anchorSave(job);
 }
 
 function fail(msg) { clearTimeout(timer); setBusy(false); $('bar').classList.remove('wait'); $('fill').style.width = '0'; setStatus('Échec : ' + msg, true); }
@@ -196,9 +311,7 @@ async function poll() {
     $('bar').classList.remove('wait'); $('fill').style.width = '99%';
     setStatus(j.quality === 'mp3' ? 'Conversion en MP3…' : 'Finalisation (fusion vidéo + audio)…');
   } else if (j.status === 'done') {
-    setBusy(false); $('bar').classList.remove('wait'); $('fill').style.width = '100%';
-    setStatus('Terminé : ' + j.filename + (j.size ? ' (' + fmtSize(j.size) + ')' : ''));
-    const a = $('saveBtn'); a.href = '/api/jobs/' + j.id + '/file'; a.classList.remove('hidden'); a.click();
+    finish(j);
     return;
   } else if (j.status === 'cancelled') { setBusy(false); $('bar').classList.remove('wait'); $('fill').style.width = '0'; setStatus('Téléchargement annulé.'); return; }
   else if (j.status === 'error') return fail(j.error || 'erreur inconnue');
@@ -207,7 +320,8 @@ async function poll() {
 
 $('urlForm').addEventListener('submit', (e) => { e.preventDefault(); if (!busy) start(quality); });
 $('mp3Btn').addEventListener('click', () => { if (!busy) start('mp3'); });
-$('cancelBtn').addEventListener('click', async () => { if (jobId) { try { await api('/api/jobs/' + jobId, { method: 'DELETE' }); } catch (e) {} } });
+$('saveBtn').addEventListener('click', (e) => { e.preventDefault(); saveDirect(); });
+$('cancelBtn').addEventListener('click', async () => { if (jobId) { try { await api('/api/jobs/' + jobId, { method: 'DELETE' }); } catch (e) {} resetResult(); } });
 $('pasteBtn').addEventListener('click', async () => {
   try { const t = await navigator.clipboard.readText(); const m = t.match(/https?:\/\/\S+/); $('url').value = m ? m[0] : t; analyse(); }
   catch (e) { $('url').focus(); }

@@ -3,6 +3,10 @@
 Version web de NetGrab : on colle un lien, on récupère la vidéo (meilleure qualité, 1080p, 720p, 480p)
 ou le son en MP3. Serveur Python (FastAPI + yt-dlp + FFmpeg), interface en une page.
 
+Le téléchargement se fait **directement dans le navigateur** : le serveur prépare le fichier, l'interface
+l'affiche dans un lecteur intégré, puis le navigateur l'enregistre sur ton disque avec une barre de
+progression (File System Access API quand disponible, téléchargement classique sinon — mobile compris).
+
 ## Lancer sur son PC (ou Termux)
 
 ```bash

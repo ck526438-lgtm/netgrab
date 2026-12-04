@@ -201,8 +201,10 @@ class JobBody(BaseModel):
 
 
 def public(job: dict) -> dict:
-    return {k: job[k] for k in ("id", "status", "progress", "eta", "speed", "title", "filename",
+    data = {k: job[k] for k in ("id", "status", "progress", "eta", "speed", "title", "filename",
                                 "size", "error", "quality")}
+    data["mime"] = mimetypes.guess_type(job["filename"])[0] if job["filename"] else ""
+    return data
 
 
 def run_job(job: dict) -> None:
@@ -340,6 +342,19 @@ def job_file(job_id: str, request: Request):
         raise ApiError(404, "Fichier indisponible ou expiré.")
     media = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
     return FileResponse(path, filename=job["filename"], media_type=media)
+
+
+@app.get("/api/jobs/{job_id}/stream")
+def job_stream(job_id: str, request: Request):
+    """Même fichier, mais affiché dans le navigateur (lecteur vidéo/audio) au lieu d'être enregistré."""
+    require_auth(request)
+    job = get_job(job_id)
+    path = Path(job["path"]) if job["path"] else None
+    if job["status"] != "done" or not path or not path.is_file():
+        raise ApiError(404, "Fichier indisponible ou expiré.")
+    media = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+    return FileResponse(path, filename=job["filename"], media_type=media,
+                        content_disposition_type="inline")
 
 
 # ---------------------------------------------------------------- ménage
