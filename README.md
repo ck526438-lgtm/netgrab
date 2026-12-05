@@ -49,6 +49,13 @@ application de bureau autonome, sans navigateur ni serveur. Un dossier portable 
 **Build Windows EXE** compile et publie l'archive `NetGrab-Windows.zip` dans **Releases** ;
 pour compiler localement, lance `windows\build.bat`. Voir [`windows/README.md`](windows/README.md).
 
+## Version Linux / Kali
+
+Le dossier [`linux/`](linux/) fournit la version Linux (Kali / Debian x86_64) : paquet
+`.deb` à installer avec `apt` et archive portable, avec FFmpeg statique embarqué.
+L'action GitHub **Build Linux (Kali)** publie les deux fichiers dans **Releases** ;
+pour compiler localement, lance `linux/build.sh`. Voir [`linux/README.md`](linux/README.md).
+
 ## Extension navigateur
 
 Le dossier [`extension/`](extension/) contient une extension Chrome / Edge (Manifest V3) : depuis la

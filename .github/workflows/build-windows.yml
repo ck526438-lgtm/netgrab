@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'windows/**'
+      - 'desktop/**'
       - '.github/workflows/build-windows.yml'
   workflow_dispatch:
 

@@ -1,0 +1,68 @@
+name: Build Linux (Kali)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'linux/**'
+      - 'desktop/**'
+      - '.github/workflows/build-linux.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer Python, Tkinter et dpkg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-venv python3-tk dpkg
+
+      - name: Installer les dependances
+        working-directory: linux
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install -r requirements-build.txt
+
+      - name: Preparer l'icone et FFmpeg
+        working-directory: linux
+        run: .venv/bin/python make_assets.py
+
+      - name: Compiler l'application
+        working-directory: linux
+        run: .venv/bin/python -m PyInstaller --noconfirm --clean netgrab.spec
+
+      - name: Auto-test
+        working-directory: linux
+        run: |
+          ./dist/NetGrab/NetGrab --selftest
+          cat dist/NetGrab/NetGrab-selftest.txt
+          rm -f dist/NetGrab/NetGrab-selftest.txt
+
+      - name: Paquet Debian et archive portable
+        working-directory: linux
+        run: |
+          bash make_deb.sh
+          tar -czf dist/NetGrab-Linux-x86_64.tar.gz -C dist NetGrab
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NetGrab-linux
+          path: |
+            linux/dist/*.deb
+            linux/dist/*.tar.gz
+
+      - name: Publier dans Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: linux-build-${{ github.run_number }}
+          name: NetGrab Linux build ${{ github.run_number }}
+          files: |
+            linux/dist/*.deb
+            linux/dist/*.tar.gz

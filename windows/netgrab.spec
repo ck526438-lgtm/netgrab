@@ -5,6 +5,7 @@ from pathlib import Path
 from PyInstaller.utils.hooks import collect_all, collect_submodules
 
 ROOT = Path(SPECPATH)
+APP = ROOT.parent / "desktop" / "netgrab_app.py"
 
 hiddenimports = [name for name in collect_submodules("yt_dlp") if not name.startswith("yt_dlp.test")]
 extra_datas = []
@@ -34,8 +35,8 @@ datas = [
 ] + extra_datas
 
 a = Analysis(
-    ["netgrab_app.py"],
-    pathex=[str(ROOT)],
+    [str(APP)],
+    pathex=[str(APP.parent)],
     binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,

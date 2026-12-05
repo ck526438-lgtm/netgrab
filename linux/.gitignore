@@ -1,0 +1,10 @@
+.venv/
+build/
+build-deb/
+dist/
+__pycache__/
+*.pyc
+ffmpeg/
+ffmpeg-download.tar.xz
+assets/
+runtime/

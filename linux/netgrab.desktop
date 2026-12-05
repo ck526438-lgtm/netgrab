@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=NetGrab
+Comment=Télécharge des morceaux MP3 ou des vidéos MP4 depuis un lien
+Exec=/opt/netgrab/NetGrab
+Icon=netgrab
+Terminal=false
+Categories=AudioVideo;Audio;Network;
+Keywords=youtube;mp3;téléchargement;download;
+StartupWMClass=NetGrab

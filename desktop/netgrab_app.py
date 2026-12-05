@@ -13,6 +13,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import tkinter as tk
 from pathlib import Path
@@ -34,6 +35,7 @@ GREEN_DIM = "#0a7a25"
 TEXT = "#d6ffd9"
 DIM = "#7fb089"
 RED = "#ff3b3b"
+MONO = "Consolas" if os.name == "nt" else "DejaVu Sans Mono"
 
 MP3_CHOICES = [("320 kbit/s", "320"), ("192 kbit/s", "192"), ("128 kbit/s", "128")]
 VIDEO_CHOICES = [("Meilleure qualité", "best"), ("1080p", "1080"), ("720p", "720"), ("480p", "480")]
@@ -56,8 +58,11 @@ def exe_dir() -> Path:
 
 
 def config_path() -> Path:
-    base = os.environ.get("APPDATA") or str(Path.home())
-    return Path(base) / APP_NAME / "config.json"
+    if os.name == "nt":
+        base = os.environ.get("APPDATA") or str(Path.home())
+        return Path(base) / APP_NAME / "config.json"
+    base = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
+    return Path(base) / APP_NAME.lower() / "config.json"
 
 
 def find_ffmpeg() -> str | None:
@@ -390,6 +395,11 @@ class NetGrabApp:
         root.configure(bg=BG)
         root.geometry("800x740")
         root.minsize(720, 700)
+        if os.name != "nt":
+            try:
+                root.tk.call("wm", "class", root._w, APP_NAME)
+            except tk.TclError:
+                pass
         self._set_icon()
 
         style = ttk.Style(root)
@@ -418,7 +428,7 @@ class NetGrabApp:
         self._label(links, "LIEN(S) — un par ligne")
         self.links = tk.Text(links, height=3, bg="#000000", fg=TEXT, insertbackground=GREEN,
                              relief="flat", highlightthickness=1, highlightbackground=LINE,
-                             highlightcolor=GREEN, font=("Consolas", 11), wrap="word",
+                             highlightcolor=GREEN, font=(MONO, 11), wrap="word",
                              padx=10, pady=8)
         self.links.pack(fill="x", pady=(4, 8))
         link_row = tk.Frame(links, bg=PANEL)
@@ -434,7 +444,7 @@ class NetGrabApp:
         folder_entry = tk.Entry(dest_row, textvariable=self.folder_var, bg="#000000", fg=TEXT,
                                 insertbackground=GREEN, relief="flat", highlightthickness=1,
                                 highlightbackground=LINE, highlightcolor=GREEN,
-                                font=("Consolas", 10))
+                                font=(MONO, 10))
         folder_entry.pack(side="left", fill="x", expand=True, ipady=7, padx=(0, 8))
         self._button(dest_row, "Choisir…", self._choose_folder)
         self._button(dest_row, "Ouvrir", self._open_folder, padx=(8, 0))
@@ -448,14 +458,14 @@ class NetGrabApp:
                                    command=self._on_mode, bg=PANEL, fg=TEXT,
                                    activebackground=PANEL, activeforeground=GREEN,
                                    selectcolor="#000000", highlightthickness=0,
-                                   font=("Consolas", 11))
+                                   font=(MONO, 11))
             radio.pack(side="left", padx=(0, 22))
 
         quality_row = tk.Frame(options, bg=PANEL)
         quality_row.pack(fill="x",  pady=(2, 8))
         self.quality_label = self._label(quality_row, "QUALITÉ AUDIO", side="left")
         self.quality_box = ttk.Combobox(quality_row, textvariable=self.quality_var, state="readonly",
-                                        width=20, style="NetGrab.TCombobox", font=("Consolas", 10))
+                                        width=20, style="NetGrab.TCombobox", font=(MONO, 10))
         self.quality_box.pack(side="left", padx=(10, 0))
 
         cookies_row = tk.Frame(options, bg=PANEL)
@@ -463,7 +473,7 @@ class NetGrabApp:
         self._label(cookies_row, "COOKIES", side="left")
         cookies_box = ttk.Combobox(cookies_row, textvariable=self.cookies_var, state="readonly",
                                    values=COOKIES_CHOICES, width=12, style="NetGrab.TCombobox",
-                                   font=("Consolas", 10))
+                                   font=(MONO, 10))
         cookies_box.pack(side="left", padx=(10, 0))
         self._label(cookies_row, "si YouTube demande une connexion", side="left", padx=(10, 0),
                     dim=True)
@@ -473,14 +483,14 @@ class NetGrabApp:
                                         mode="determinate", maximum=100)
         self.progress.pack(fill="x", pady=(0, 8))
         self.title_label = tk.Label(progress, text="Prêt.", bg=PANEL, fg=TEXT, anchor="w",
-                                    font=("Consolas", 12, "bold"), justify="left", wraplength=720)
+                                    font=(MONO, 12, "bold"), justify="left", wraplength=720)
         self.title_label.pack(fill="x")
         self.status_label = tk.Label(progress, text="Colle un lien puis clique sur Télécharger.",
-                                     bg=PANEL, fg=DIM, anchor="w", font=("Consolas", 10),
+                                     bg=PANEL, fg=DIM, anchor="w", font=(MONO, 10),
                                      justify="left", wraplength=720)
         self.status_label.pack(fill="x", pady=(2, 0))
         self.stats_label = tk.Label(progress, text="", bg=PANEL, fg=DIM, anchor="w",
-                                    font=("Consolas", 9))
+                                    font=(MONO, 9))
         self.stats_label.pack(fill="x")
 
         actions = tk.Frame(outer, bg=BG)
@@ -509,12 +519,12 @@ class NetGrabApp:
                 pass
         texts = tk.Frame(header, bg=BG)
         texts.pack(side="left", fill="x", expand=True)
-        title = tk.Label(texts, text="NETGRAB", bg=BG, fg=GREEN, font=("Consolas", 26, "bold"))
+        title = tk.Label(texts, text="NETGRAB", bg=BG, fg=GREEN, font=(MONO, 26, "bold"))
         title.pack(anchor="w")
         tk.Label(texts, text="Télécharge tes morceaux depuis un lien — MP3 ou MP4",
-                 bg=BG, fg=DIM, font=("Consolas", 10)).pack(anchor="w")
+                 bg=BG, fg=DIM, font=(MONO, 10)).pack(anchor="w")
         tk.Label(header, text=f"v{VERSION}", bg=BG, fg=DIM,
-                 font=("Consolas", 9)).pack(side="right", anchor="n")
+                 font=(MONO, 9)).pack(side="right", anchor="n")
 
     def _panel(self, parent: tk.Frame) -> tk.Frame:
         frame = tk.Frame(parent, bg=PANEL, highlightthickness=1, highlightbackground=LINE,
@@ -524,7 +534,7 @@ class NetGrabApp:
 
     def _label(self, parent, text: str, side=None, dim: bool = False, padx=(0, 0)):
         label = tk.Label(parent, text=text, bg=parent["bg"], fg=DIM,
-                         font=("Consolas", 9 if not dim else 8))
+                         font=(MONO, 9 if not dim else 8))
         if side:
             label.pack(side=side, padx=padx)
         else:
@@ -543,15 +553,24 @@ class NetGrabApp:
                            activebackground=active_bg, activeforeground=fg,
                            disabledforeground="#3f5f47", relief="flat", bd=0,
                            highlightthickness=1, highlightbackground=LINE,
-                           font=("Consolas", 10, "bold"), cursor="hand2", padx=12, pady=6)
+                           font=(MONO, 10, "bold"), cursor="hand2", padx=12, pady=6)
         button.pack(side=side, padx=padx)
         return button
 
     def _set_icon(self) -> None:
-        icon = app_base_dir() / "assets" / "netgrab.ico"
-        if icon.is_file():
+        if os.name == "nt":
+            icon = app_base_dir() / "assets" / "netgrab.ico"
+            if icon.is_file():
+                try:
+                    self.root.iconbitmap(default=str(icon))
+                except tk.TclError:
+                    pass
+            return
+        png = app_base_dir() / "assets" / "logo-256.png"
+        if png.is_file():
             try:
-                self.root.iconbitmap(default=str(icon))
+                self.icon_image = tk.PhotoImage(file=str(png))
+                self.root.iconphoto(True, self.icon_image)
             except tk.TclError:
                 pass
 
@@ -751,10 +770,13 @@ def run_selftest() -> int:
         ok = False
     lines.append(f"résultat : {'OK' if ok else 'ÉCHEC'}")
     text = "\n".join(lines)
-    try:
-        (exe_dir() / "NetGrab-selftest.txt").write_text(text + "\n", encoding="utf-8")
-    except OSError:
-        pass
+    for target in (exe_dir() / "NetGrab-selftest.txt",
+                   Path(tempfile.gettempdir()) / "NetGrab-selftest.txt"):
+        try:
+            target.write_text(text + "\n", encoding="utf-8")
+            break
+        except OSError:
+            continue
     print(text)
     return 0 if ok else 1
 

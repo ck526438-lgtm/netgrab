@@ -8,6 +8,9 @@ Distribution autonome en un dossier (`NetGrab.exe` + bibliothèques, livré en Z
 interface Tkinter, moteur [yt-dlp](https://github.com/yt-dlp/yt-dlp) et **FFmpeg embarqué**
 (aucune installation à faire pour l'utilisateur final).
 
+Le code de l'interface et du moteur est partagé avec la version Linux
+([`desktop/netgrab_app.py`](../desktop/netgrab_app.py)).
+
 ## Fonctions
 
 - Colle un ou **plusieurs liens** (un par ligne) : ils sont téléchargés à la suite.

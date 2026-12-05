@@ -6,6 +6,9 @@ on:
     paths-ignore:
       - 'web/**'
       - 'docs/**'
+      - 'windows/**'
+      - 'linux/**'
+      - 'desktop/**'
       - 'render.yaml'
       - '**.md'
   workflow_dispatch:
