@@ -41,6 +41,14 @@ avec son serveur à lancer en local ou à héberger. La vidéo se prévisualise 
 télécharge directement dans le navigateur (barre de progression, repli sur le téléchargement classique
 sur mobile). Voir [`web/README.md`](web/README.md).
 
+## Version Windows (EXE)
+
+Le dossier [`windows/`](windows/) contient **NetGrab pour Windows** : la même chose en
+application de bureau autonome, sans navigateur ni serveur. Un dossier portable avec
+`NetGrab.exe` et FFmpeg embarqué pour télécharger des morceaux en MP3 ou des vidéos en MP4. L'action GitHub
+**Build Windows EXE** compile et publie l'archive `NetGrab-Windows.zip` dans **Releases** ;
+pour compiler localement, lance `windows\build.bat`. Voir [`windows/README.md`](windows/README.md).
+
 ## Extension navigateur
 
 Le dossier [`extension/`](extension/) contient une extension Chrome / Edge (Manifest V3) : depuis la
